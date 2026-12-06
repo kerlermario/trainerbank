@@ -1,0 +1,19 @@
+{
+  "name": "Trainerbank Fußball",
+  "short_name": "Trainerbank",
+  "description": "Kader, Aufstellung, Spielverlauf und Taktik für die Trainerbank",
+  "lang": "de",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1c6633",
+  "theme_color": "#1c6633",
+  "categories": ["sports", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trainerbank Fußball</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1c6633">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trainerbank">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sachlich und schnell, ein Werkzeug für die Trainerbank am Spielfeldrand
+IDEA: die magnetische Taktiktafel auf Rasengrün
+PICTURE: das Spielfeld selbst, eigene Mannschaft gelb, Gegner rot, live nach Wechseln
+COLOUR and TYPE: Rasengrün, Kreideweiß, Leibchengelb, Gegnerrot; Barlow Condensed für Anzeigen, Barlow für Text
+LAYOUT: Kopfband mit Navigation, Anzeigetafel mit Spielstand und Uhr, Feld links und Bedienung rechts, unter 860px gestapelt */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f2,#0c140f);--card:light-dark(#ffffff,#142019);--ink:light-dark(#0f1a13,#e9f0ea);--mute:light-dark(#5a665d,#9db0a2);--line:light-dark(#dde4da,#26362c);--grass:#1c6633;--grass2:#22763c;--chalk:#f3f6ef;--own:#ffd21f;--opp:#e2403a;--soft:light-dark(#eef3ea,#1a281f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:24px;margin-bottom:12px}h3{font-size:19px;margin:0 0 8px}
+header{background:var(--grass);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(4vw,14px) 0;background-image:repeating-linear-gradient(90deg,transparent 0 80px,rgba(255,255,255,.04) 80px 160px)}
+.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;max-width:1240px;margin:auto}
+.top h1{font-size:34px}.top .st{margin-left:auto;font-size:13px;opacity:.85}
+nav{display:flex;gap:4px;max-width:1240px;margin:10px auto 0;overflow-x:auto}
+nav button{background:transparent;color:#fff;border:0;border-radius:10px 10px 0 0;padding:10px 18px;font:600 17px Barlow;min-height:44px;cursor:pointer;opacity:.85;flex:none}
+nav button.on{background:var(--bg);color:var(--ink);opacity:1}
+main{max-width:1240px;margin:auto;padding:18px max(4vw,14px) 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.pitch{width:100%;max-width:430px;aspect-ratio:68/105;display:block;margin:auto;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);user-select:none}#tpitch{touch-action:none}#tpitch [data-p]{cursor:grab}
+.pitch text{font-family:Barlow,sans-serif;font-weight:700}
+button,.btn{font:600 15px Barlow;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--grass);border-color:var(--grass);color:#fff}
+button.yel{background:var(--own);border-color:#d8b000;color:#1b1400}
+button.red{background:var(--opp);border-color:var(--opp);color:#fff}
+button.sm{min-height:36px;padding:4px 10px;font-size:14px}
+button.warn{border-color:var(--opp);color:var(--opp)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #ffb800;outline-offset:2px}
+input,select,textarea{font:16px Barlow;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:96px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);font-weight:600}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 140px}.row>button{flex:0 0 auto}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.board{background:#0f2416;color:#fff;border-radius:16px;padding:16px 18px;margin-bottom:16px;display:grid;grid-template-columns:1fr auto;gap:10px 20px;align-items:center}
+.board .meta{font-size:14px;opacity:.8}
+.score{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-family:"Barlow Condensed";font-size:26px;font-weight:700}
+.score b{font-size:clamp(40px,7vw,58px);background:#000;padding:0 14px;border-radius:8px;color:var(--own);white-space:nowrap}
+.clock{text-align:right}.clock .t{font:700 clamp(36px,6vw,50px)/1 "Barlow Condensed";font-variant-numeric:tabular-nums;color:#fff}
+.clock .acts{justify-content:flex-end;margin-top:8px}.clock button{background:#1e3a27;color:#fff;border-color:#2d5639}
+.clock input{width:76px;background:#0b1a10;color:#fff;border-color:#2d5639;min-height:44px}
+@media(max-width:600px){.board{grid-template-columns:1fr}.clock{text-align:left}.clock .acts{justify-content:flex-start}}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.tabs button.on{background:var(--ink);color:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:38px;padding:4px 12px;border-radius:999px;font-weight:500}
+.chip.a{background:var(--own);border-color:#d8b000;color:#1b1400}.chip.b{background:#3a7bd5;border-color:#3a7bd5;color:#fff}
+.slot{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:6px}
+.slot .lb{font:700 15px "Barlow Condensed";text-align:center;background:var(--soft);border-radius:8px;padding:10px 0}
+.mins{font-size:13px;color:var(--mute);white-space:nowrap}
+.tl{list-style:none;margin:0;padding:0}.tl li{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.min{font:700 20px "Barlow Condensed";width:44px;text-align:right;white-space:nowrap}
+.tag{font-size:13px;font-weight:700;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.tag.goal{background:var(--own);color:#1b1400}.tag.opp{background:var(--opp);color:#fff}.tag.sub{background:var(--soft);color:var(--ink)}
+.tl .sp{flex:1 1 160px}.in{color:#1f8f43;font-weight:700}.out{color:var(--opp);font-weight:700}
+.panel{border:2px solid var(--grass2);border-radius:14px;padding:14px;margin:12px 0;background:var(--soft)}
+.mute{color:var(--mute);font-size:14px}.empty{color:var(--mute);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:13px;color:var(--mute)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+details summary{cursor:pointer;font:700 19px "Barlow Condensed";min-height:36px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0f2416;color:#fff;padding:12px 18px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:none;max-width:92vw;z-index:9}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.pitch g.pl{transition:transform .35s ease}.pitch.drag g.pl{transition:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header><div class="top"><h1>Trainerbank</h1><span>Kader, Aufstellung, Spielverlauf und Taktik</span><span class="st" id="st">lädt …</span><button id="inst" hidden style="background:#ffd21f;color:#0f1a13;border:0;min-height:36px;padding:4px 12px">App installieren</button></div>
+<nav id="nav"><button data-a="view" data-v="spiel">Spiel</button><button data-a="view" data-v="kader">Kader</button><button data-a="view" data-v="taktik">Taktik</button><button data-a="view" data-v="spiele">Alle Spiele</button></nav></header>
+<main id="main"><p class="empty">Trainerbank wird geladen …</p></main>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s),main=$('#main');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const FMT={'11':{n:11,label:'11 gegen 11',games:1},'7':{n:7,label:'7 gegen 7',games:1},'5':{n:5,label:'5 gegen 5',games:1},'twin':{n:7,label:'Twin Games 2× 7 gegen 7',games:2}};
+const GROUP={TW:'TW',LV:'ABW',RV:'ABW',IV:'ABW',LIB:'ABW',AV:'ABW',DM:'MF',ZM:'MF',LM:'MF',RM:'MF',OM:'MF',LA:'ANG',RA:'ANG',ST:'ANG',MS:'ANG'};
+const GNAME={'':'–',TW:'Torwart',ABW:'Abwehr',MF:'Mittelfeld',ANG:'Angriff'};
+const POSMAP={TW:'TW',TORWART:'TW',GK:'TW',ABW:'ABW',ABWEHR:'ABW',VERTEIDIGER:'ABW',IV:'ABW',AV:'ABW',LV:'ABW',RV:'ABW',MF:'MF',MITTELFELD:'MF',ZM:'MF',DM:'MF',OM:'MF',ANG:'ANG',ANGRIFF:'ANG',ST:'ANG',STURM:'ANG',STÜRMER:'ANG'};
+const F=(id,name,size,s)=>({id,name,size,preset:1,note:'',pos:s.split(' ').map(t=>{const[l,x,y]=t.split(':');return{l,x:+x,y:+y}})});
+const PRESETS=[
+F('p11-442','4-4-2',11,'TW:50:4 LV:12:26 IV:37:20 IV:63:20 RV:88:26 LM:12:56 ZM:37:50 ZM:63:50 RM:88:56 ST:37:88 ST:63:88'),
+F('p11-433','4-3-3',11,'TW:50:4 LV:12:26 IV:37:20 IV:63:20 RV:88:26 ZM:28:54 DM:50:44 ZM:72:54 LA:14:84 ST:50:92 RA:86:84'),
+F('p11-4231','4-2-3-1',11,'TW:50:4 LV:12:26 IV:37:20 IV:63:20 RV:88:26 DM:36:42 DM:64:42 LM:14:68 OM:50:68 RM:86:68 ST:50:92'),
+F('p11-352','3-5-2',11,'TW:50:4 IV:24:20 IV:50:17 IV:76:20 LM:8:58 ZM:32:50 DM:50:40 ZM:68:50 RM:92:58 ST:37:88 ST:63:88'),
+F('p11-532','5-3-2',11,'TW:50:4 LV:8:32 IV:28:20 IV:50:17 IV:72:20 RV:92:32 ZM:28:54 DM:50:46 ZM:72:54 ST:37:88 ST:63:88'),
+F('p7-231','2-3-1',7,'TW:50:4 IV:30:24 IV:70:24 LM:12:56 ZM:50:50 RM:88:56 ST:50:88'),
+F('p7-321','3-2-1',7,'TW:50:4 LV:16:28 IV:50:22 RV:84:28 ZM:32:56 ZM:68:56 ST:50:88'),
+F('p7-312','3-1-2',7,'TW:50:4 LV:16:28 IV:50:22 RV:84:28 ZM:50:52 ST:30:86 ST:70:86'),
+F('p7-2121','2-1-2-1',7,'TW:50:4 IV:30:24 IV:70:24 DM:50:44 LM:18:66 RM:82:66 ST:50:90'),
+F('p5-22','2-2',5,'TW:50:4 IV:30:28 IV:70:28 ST:30:74 ST:70:74'),
+F('p5-121','1-2-1',5,'TW:50:4 IV:50:24 LM:16:54 RM:84:54 ST:50:86'),
+F('p5-211','2-1-1',5,'TW:50:4 IV:30:24 IV:70:24 ZM:50:54 ST:50:86')];
+let S={v:1,players:[],forms:[],matches:[],cur:null,upd:0};
+const ui={view:'spiel',gi:0,panel:null,tsize:11,draft:null,sel:null,confirm:null,edit:null,imp:''};
+const allForms=()=>[...PRESETS,...S.forms];
+const form=id=>allForms().find(f=>f.id===id);
+const formsFor=n=>allForms().filter(f=>f.size===n);
+const pl=id=>S.players.find(p=>p.id===id);
+const nrOf=p=>p&&p.nr!=null&&p.nr!==''?p.nr:'';
+const pname=id=>{if(id==='og')return'Eigentor Gegner';const p=pl(id);return p?((nrOf(p)!==''?nrOf(p)+' ':'')+p.name):'unbekannt'};
+const byNr=(a,b)=>(a.nr??999)-(b.nr??999)||a.name.localeCompare(b.name);
+const curM=()=>S.matches.find(m=>m.id===S.cur);
+const elapsed=m=>m.clock.base+(m.clock.run?Date.now()-m.clock.since:0);
+const nowMin=m=>Math.floor(elapsed(m)/60000)+1;
+const clockTxt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const evs=g=>[...g.ev].sort((a,b)=>a.min-b.min||a.ts-b.ts);
+function field(g){const f=[...g.start];for(const e of evs(g))if(e.t==='sub'){const i=f.indexOf(e.out);if(i>=0)f[i]=e.in}return f}
+const bench=g=>{const f=field(g);return g.squad.filter(id=>!f.includes(id)).map(pl).filter(Boolean).sort(byNr)};
+const score=g=>[g.ev.filter(e=>e.t==='goal').length,g.ev.filter(e=>e.t==='opp').length];
+const fmtDate=d=>{if(!d)return'';const[y,m,dd]=d.split('-');return dd+'.'+m+'.'+y};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const newGame=n=>{const f=formsFor(n)[0];return{form:f.id,start:Array(n).fill(null),squad:[],ev:[],opp:{form:f.id,notes:'',show:true}}};
+function minutes(g,end){const on={},tot={};g.start.forEach(id=>{if(id)on[id]=0});for(const e of evs(g)){if(e.t!=='sub')continue;if(e.out in on){tot[e.out]=(tot[e.out]||0)+Math.max(0,e.min-on[e.out]);delete on[e.out]}on[e.in]=e.min}for(const id in on)tot[id]=(tot[id]||0)+Math.max(0,end-on[id]);return tot}
+function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2800)}
+/* ---------- Speichern ---------- */
+const LS='trainerbank-v1';let docRef=null,writing=false,again=false,wt=null,cloud=false;
+const setSt=t=>{$('#st').textContent=t};
+function persistLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function save(){S.upd=Date.now();persistLocal();if(docRef){setSt('speichert …');clearTimeout(wt);wt=setTimeout(flush,900)}}
+async function flush(){if(!docRef)return;if(writing){again=true;return}writing=true;try{await docRef.set({json:JSON.stringify(S),upd:S.upd});setSt('In deinem Konto gespeichert')}catch(e){setSt(e&&e.code==='quota_exceeded'?'Speicher voll, bitte Sicherung herunterladen':'Nur auf diesem Gerät gespeichert')}writing=false;if(again){again=false;flush()}}
+try{const t=localStorage.getItem(LS);if(t)S=Object.assign(S,JSON.parse(t))}catch(e){}
+(async()=>{const local=()=>setSt('Auf diesem Gerät gespeichert');try{if(!window.claude||!claude.use)return local();const[d,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!d||!u)return local();const id=await u.id();if(!id)return local();const ref=d.doc('data/users/'+id+'/trainerbank');const snap=await Promise.race([ref.get(),new Promise((_,r)=>setTimeout(()=>r('timeout'),10000))]);docRef=ref;if(snap.exists){const o=snap.data();if((o.upd||0)>(S.upd||0)){S=Object.assign({v:1,players:[],forms:[],matches:[],cur:null,upd:0},JSON.parse(o.json));persistLocal();render()}else if((o.upd||0)<S.upd)flush()}else if(S.upd)flush();setSt('In deinem Konto gespeichert')}catch(e){local()}})();
+async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg||'Kopiert')}catch(e){ui.imp=t;toast('Kopieren nicht erlaubt. Text steht im Feld unten.');render()}}
+async function download(name,data,msg){try{const d=window.claude&&claude.use?await claude.use('downloads'):null;if(d){await d.save({filename:name,data});toast('Datei gespeichert');return}}catch(e){}try{const u=URL.createObjectURL(new Blob([data],{type:name.endsWith('.json')?'application/json':'text/plain'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Datei gespeichert');return}catch(e){}copy(data,msg)}
+/* ---------- Spielfeld ---------- */
+const PX=x=>6+x*.56,OY=y=>101-y*.62,TY=y=>4+y*.65;
+function marker(X,Y,fill,ink,nr,name,extra){return`<g class="pl" transform="translate(${X.toFixed(2)} ${Y.toFixed(2)})" ${extra||''}><circle r="3.4" fill="${fill}" stroke="rgba(0,0,0,.35)" stroke-width=".35"/><text y="1" text-anchor="middle" font-size="2.9" fill="${ink}">${esc(nr)}</text>${name?`<text y="6" text-anchor="middle" font-size="2.2" fill="#fff" stroke="rgba(0,20,5,.75)" stroke-width=".6" paint-order="stroke">${esc(name)}</text>`:''}</g>`}
+function pitch(own,opp,id){let s=`<svg class="pitch" ${id?`id="${id}"`:''} viewBox="0 0 68 105" role="img" aria-label="Spielfeld">`;for(let i=0;i<10;i++)s+=`<rect x="0" y="${i*10.5}" width="68" height="10.5" fill="${i%2?'#1f6e37':'#237a3e'}"/>`;
+s+=`<g fill="none" stroke="#f3f6ef" stroke-width=".35" opacity=".85"><rect x="2" y="2" width="64" height="101"/><line x1="2" y1="52.5" x2="66" y2="52.5"/><circle cx="34" cy="52.5" r="9.15"/><rect x="13.85" y="2" width="40.3" height="16.5"/><rect x="24.85" y="2" width="18.3" height="5.5"/><rect x="13.85" y="86.5" width="40.3" height="16.5"/><rect x="24.85" y="97.5" width="18.3" height="5.5"/><path d="M26.7 18.5a9.15 9.15 0 0 0 14.6 0M26.7 86.5a9.15 9.15 0 0 1 14.6 0"/></g><g fill="#f3f6ef"><circle cx="34" cy="52.5" r=".5"/><circle cx="34" cy="13" r=".45"/><circle cx="34" cy="92" r=".45"/></g><rect x="30.3" y=".6" width="7.4" height="1.4" fill="#f3f6ef" opacity=".7"/><rect x="30.3" y="103" width="7.4" height="1.4" fill="#f3f6ef" opacity=".7"/>`;
+for(const o of opp||[])s+=marker(68-PX(o.x),TY(o.y),'var(--opp)','#fff',o.l,'');
+(own||[]).forEach((o,i)=>{s+=o.empty?`<g class="pl" transform="translate(${PX(o.x).toFixed(2)} ${OY(o.y).toFixed(2)})" data-p="${i}"><circle r="3.4" fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width=".35" stroke-dasharray="1 .8"/><text y="1" text-anchor="middle" font-size="2.4" fill="#fff">${esc(o.l)}</text></g>`:marker(PX(o.x),OY(o.y),o.sel?'#fff':'var(--own)','#1b1400',o.nr,o.name,`data-p="${i}"`)});
+return s+'</svg>'}
+/* ---------- Ansichten ---------- */
+function matchForm(){return`<form class="card" data-f="newmatch"><h2>Neues Spiel anlegen</h2><div class="row"><label>Datum<input type="date" name="date" value="${today()}" required></label><label>Gegner<input name="opp" placeholder="z. B. SV Musterstadt" required></label><label>Ort<select name="place"><option>Heim</option><option>Auswärts</option><option>Neutral</option></select></label><label>Spielform<select name="fmt">${Object.entries(FMT).map(([k,f])=>`<option value="${k}">${f.label}</option>`).join('')}</select></label><button class="pri">Spiel anlegen</button></div></form>`}
+function vSpiel(){const m=curM();if(!m)return`${S.players.length?'':`<p class="empty">Tipp: Lege zuerst unter <b>Kader</b> deine Spieler an oder lade eine CSV-Datei hoch.</p>`}${matchForm()}`;
+const fm=FMT[m.fmt];if(ui.gi>=m.games.length)ui.gi=0;const g=m.games[ui.gi],f=form(g.form)||formsFor(fm.n)[0],cur=field(g),bn=bench(g),end=Math.floor(elapsed(m)/60000),mins=minutes(g,end),of=form(g.opp.form);
+const tot=m.games.reduce((a,x)=>{const s=score(x);return[a[0]+s[0],a[1]+s[1]]},[0,0]);const twin=m.games.length>1;
+let h=`<section class="board"><div><div class="meta">${esc(fmtDate(m.date))} · ${esc(m.place)} · ${fm.label}</div><div class="score"><span>Wir</span><b>${tot[0]} : ${tot[1]}</b><span>${esc(m.opp)}</span></div>${twin?`<div class="meta">${m.games.map((x,i)=>`Team ${'AB'[i]} ${score(x).join(' : ')}`).join(' · ')}</div>`:''}</div>
+<div class="clock"><div class="t" id="clock">${clockTxt(elapsed(m))}</div><div class="acts"><button data-a="clock">${m.clock.run?'Pause':'Uhr starten'}</button><input id="setmin" type="number" min="0" max="130" placeholder="Min" aria-label="Uhr auf Minute stellen"><button data-a="setmin">Stellen</button><button data-a="clockreset">${ui.confirm==='clock'?'Wirklich?':'Zurück auf 0'}</button></div></div></section>`;
+if(twin)h+=`<div class="tabs">${m.games.map((x,i)=>`<button class="${i===ui.gi?'on':''}" data-a="game" data-i="${i}">Team ${'AB'[i]} · ${score(x).join(':')}</button>`).join('')}</div>`;
+const fieldList=cur.map(id=>id&&pl(id)).filter(Boolean).sort(byNr);
+const opt=(list,sel,none)=>(none?`<option value="">${none}</option>`:'')+list.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(pname(p.id))}</option>`).join('');
+let panel='';const dm=m.clock.run||m.clock.base?nowMin(m):'';
+if(ui.panel==='sub')panel=`<div class="panel"><h3>Wechsel erfassen</h3>${!fieldList.length||!bn.length?'<p class="mute">Dafür braucht es Spieler auf dem Feld und auf der Bank.</p>':''}<div class="row"><label>Minute<input id="fmin" type="number" min="0" value="${dm}"></label><label>Raus<select id="fout">${opt(fieldList,'','Spieler wählen')}</select></label><label>Rein<select id="fin">${opt(bn,'','Spieler wählen')}</select></label></div><div class="acts" style="margin-top:10px"><button class="pri" data-a="addsub">Wechsel eintragen</button><button data-a="panel" data-p="">Abbrechen</button></div></div>`;
+if(ui.panel==='goal')panel=`<div class="panel"><h3>Tor für uns</h3><div class="row"><label>Minute<input id="fmin" type="number" min="0" value="${dm}"></label><label>Torschütze<select id="fsc">${opt(fieldList,'','Spieler wählen')}<option value="og">Eigentor Gegner</option></select></label><label>Vorlage<select id="fas">${opt(fieldList,'','keine Vorlage')}</select></label></div><div class="acts" style="margin-top:10px"><button class="yel" data-a="addgoal">Tor eintragen</button><button data-a="panel" data-p="">Abbrechen</button></div></div>`;
+if(ui.panel==='opp')panel=`<div class="panel"><h3>Gegentor</h3><div class="row"><label>Minute<input id="fmin" type="number" min="0" value="${dm}"></label><label>Notiz (optional)<input id="fnote" placeholder="z. B. Nr. 9 nach Ecke"></label></div><div class="acts" style="margin-top:10px"><button class="red" data-a="addopp">Gegentor eintragen</button><button data-a="panel" data-p="">Abbrechen</button></div></div>`;
+const own=f.pos.map((p,i)=>{const pp=pl(cur[i]);return pp?{...p,nr:nrOf(pp),name:pp.name.split(' ').slice(-1)[0]}:{...p,empty:1}});
+const used=new Set(g.start.filter(Boolean));const sq=g.squad.map(pl).filter(Boolean).sort(byNr);
+const slots=f.pos.map((p,i)=>`<div class="slot"><span class="lb">${esc(p.l)}</span><select data-c="slot" data-i="${i}" aria-label="Position ${esc(p.l)}">${opt(sq.filter(x=>!used.has(x.id)||x.id===g.start[i]),g.start[i],'– frei –')}</select><span class="mins">${end&&g.start[i]&&mins[g.start[i]]!=null?mins[g.start[i]]+"'":''}</span></div>`).join('');
+const chips=S.players.slice().sort(byNr).map(p=>{let c='',t='';if(twin){const i=m.games.findIndex(x=>x.squad.includes(p.id));c=i===0?'a':i===1?'b':'';t=i>=0?' · '+'AB'[i]:''}else c=g.squad.includes(p.id)?'a':'';return`<button class="chip ${c}" data-a="squad" data-id="${p.id}" aria-pressed="${!!c}">${esc(pname(p.id))}${t}</button>`}).join('');
+let sc=[0,0];const tl=evs(g).map(e=>{let body='';if(e.t==='goal'){sc[0]++;body=`<span class="tag goal">Tor</span><span class="sp"><b>${esc(pname(e.sc))}</b>${e.as?` <span class="mute">Vorlage ${esc(pname(e.as))}</span>`:''}</span><b>${sc.join(':')}</b>`}else if(e.t==='opp'){sc[1]++;body=`<span class="tag opp">Gegentor</span><span class="sp">${esc(e.note||'')}</span><b>${sc.join(':')}</b>`}else body=`<span class="tag sub">Wechsel</span><span class="sp"><span class="in">▲ ${esc(pname(e.in))}</span> &nbsp; <span class="out">▼ ${esc(pname(e.out))}</span></span>`;
+return`<li><span class="min">${e.min}'</span>${body}<button class="sm" data-a="delev" data-id="${e.id}">${ui.confirm===e.id?'Wirklich löschen?':'Löschen'}</button></li>`}).join('');
+h+=`<div class="grid"><div>${pitch(own,g.opp.show&&of?of.pos:null)}<p class="mute" style="text-align:center">Gelb: unsere aktuelle Besetzung${g.opp.show?', rot: Gegner':''}</p></div><div>
+<div class="acts"><button class="pri" data-a="panel" data-p="sub">Wechsel</button><button class="yel" data-a="panel" data-p="goal">Tor</button><button class="red" data-a="panel" data-p="opp">Gegentor</button></div>${panel}
+<div class="card" style="margin-top:12px"><div class="row" style="margin-bottom:10px"><label>Formation${twin?' Team '+'AB'[ui.gi]:''}<select data-c="gform">${formsFor(fm.n).map(x=>`<option value="${x.id}" ${x.id===f.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><button data-a="gen">Aufstellung generieren</button></div>
+<h3>Startaufstellung</h3>${sq.length?slots:'<p class="empty">Wähle unten den Kader für dieses Spiel.</p>'}
+<h3 style="margin-top:12px">Bank</h3>${bn.length?`<div class="chips">${bn.map(p=>`<span class="chip btn" style="display:inline-flex;align-items:center">${esc(pname(p.id))}${end&&mins[p.id]?` <span class="mins">&nbsp;${mins[p.id]}'</span>`:''}</span>`).join('')}</div>`:'<p class="mute">Niemand auf der Bank.</p>'}</div>
+<details class="card" id="sqd" ${!g.squad.length||ui.sqOpen?'open':''}><summary>Kader für dieses Spiel (${m.games.map(x=>x.squad.length).join(' + ')})</summary>${S.players.length?`<p class="mute">${twin?'Antippen wechselt: nicht dabei, Team A, Team B.':'Antippen nimmt Spieler in den Spieltagskader auf.'}</p><div class="chips">${chips}</div><div class="acts" style="margin-top:10px"><button data-a="sqall">Alle auswählen</button><button data-a="sqnone">Keinen</button>${twin?'<button data-a="split">Automatisch auf A und B aufteilen</button>':''}</div>`:'<p class="empty">Noch keine Spieler. Lege sie unter <b>Kader</b> an.</p>'}</details>
+</div></div>
+<div class="grid" style="margin-top:6px"><section class="card"><h2>Spielverlauf${twin?' Team '+'AB'[ui.gi]:''}</h2>${tl?`<ul class="tl">${tl}</ul>`:'<p class="mute">Noch keine Tore oder Wechsel.</p>'}</section>
+<section class="card"><h2>Gegner: ${esc(m.opp)}</h2><div class="row"><label>Formation des Gegners<select data-c="oform">${formsFor(fm.n).map(x=>`<option value="${x.id}" ${x.id===g.opp.form?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><button data-a="oshow">${g.opp.show?'Auf dem Feld ausblenden':'Auf dem Feld zeigen'}</button></div>
+<label style="margin-top:10px">Besonderheiten<textarea data-in="onotes" placeholder="Schlüsselspieler, Standards, Pressing, Schwächen, Torwart …">${esc(g.opp.notes)}</textarea></label>
+<details style="margin-top:10px"><summary>Spieldaten ändern</summary><div class="row"><label>Datum<input type="date" data-in="mdate" value="${esc(m.date)}"></label><label>Gegner<input data-in="mopp" value="${esc(m.opp)}"></label><label>Ort<select data-c="mplace">${['Heim','Auswärts','Neutral'].map(x=>`<option ${x===m.place?'selected':''}>${x}</option>`).join('')}</select></label></div></details>
+<div class="acts" style="margin-top:12px"><button data-a="report" data-id="${m.id}">Spielbericht kopieren</button><button data-a="view" data-v="spiele">Anderes Spiel</button></div>${impBox()}</section></div>`;return h}
+function stats(){const st={};for(const m of S.matches)for(const g of m.games){const seen=new Set(g.start.filter(Boolean));for(const e of g.ev){if(e.t==='sub')seen.add(e.in);if(e.t==='goal'){if(e.sc)(st[e.sc]=st[e.sc]||{g:0,a:0,s:0}).g++;if(e.as)(st[e.as]=st[e.as]||{g:0,a:0,s:0}).a++}}seen.forEach(id=>(st[id]=st[id]||{g:0,a:0,s:0}).s++)}return st}
+function vKader(){const st=stats(),ps=S.players.slice().sort(byNr);const posSel=(n,v)=>`<select name="${n}" ${n==='epos'?'id="epos"':''}>${Object.entries(GNAME).map(([k,t])=>`<option value="${k}" ${k===(v||'')?'selected':''}>${t}</option>`).join('')}</select>`;
+const rows=ps.map(p=>{const s=st[p.id]||{g:0,a:0,s:0};if(ui.edit===p.id)return`<tr><td><input id="enr" type="number" min="0" value="${esc(nrOf(p))}" style="width:80px"></td><td><input id="ename" value="${esc(p.name)}"></td><td>${posSel('epos',p.pos)}</td><td class="n">${s.s}</td><td class="n">${s.g}</td><td class="n">${s.a}</td><td><div class="acts"><button class="sm pri" data-a="psave" data-id="${p.id}">Speichern</button><button class="sm" data-a="pedit" data-id="">Abbrechen</button></div></td></tr>`;
+return`<tr><td class="n"><b>${esc(nrOf(p))}</b></td><td>${esc(p.name)}</td><td>${GNAME[p.pos||'']}</td><td class="n">${s.s}</td><td class="n">${s.g}</td><td class="n">${s.a}</td><td><div class="acts"><button class="sm" data-a="pedit" data-id="${p.id}">Bearbeiten</button><button class="sm warn" data-a="pdel" data-id="${p.id}">${ui.confirm===p.id?'Wirklich?':'Löschen'}</button></div></td></tr>`}).join('');
+return`<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,380px)"><section class="card"><h2>Kader · ${ps.length} Spieler</h2>
+<form data-f="addp" class="row" style="margin-bottom:14px"><label style="flex:0 1 90px">Nr.<input name="nr" type="number" min="0" max="999"></label><label style="flex:2 1 180px">Name<input name="name" required placeholder="Vorname Nachname"></label><label>Position${posSel('pos','')}</label><button class="pri">Hinzufügen</button></form>
+${ps.length?`<div class="scroll"><table class="stack"><thead><tr><th class="n">Nr.</th><th>Name</th><th>Position</th><th class="n">Einsätze</th><th class="n">Tore</th><th class="n">Vorlagen</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="empty">Noch keine Spieler. Trage sie oben ein oder lade rechts eine Liste hoch.</p>'}</section>
+<section class="card"><h2>Spielerliste hochladen</h2><p class="mute">CSV- oder Textdatei mit einer Zeile pro Spieler, z. B. <code>7;Max Mustermann;MF</code>. Trennzeichen Semikolon, Komma oder Tab. Eine Kopfzeile wird erkannt, die Position ist optional (TW, ABW, MF, ANG).</p>
+<label>Datei wählen<input type="file" id="csvfile" accept=".csv,.txt,text/csv,text/plain"></label>
+<label style="margin-top:10px">oder Liste einfügen<textarea id="csvtext" placeholder="1;Lukas Torwart;TW&#10;4;Jonas Abwehr;ABW&#10;10;Emil Mitte;MF"></textarea></label>
+<div class="acts" style="margin-top:10px"><button class="pri" data-a="import">Importieren</button><button data-a="csvout">Liste als CSV kopieren</button><button data-a="csvdl">CSV herunterladen</button></div>${impBox()}</section></div>`}
+function vTaktik(){if(!ui.draft||ui.draft.size!==ui.tsize){const f=formsFor(ui.tsize)[0];ui.draft=JSON.parse(JSON.stringify(f));ui.sel=null}const d=ui.draft,own=d.pos.map((p,i)=>({...p,nr:p.l,name:'',sel:i===ui.sel}));const isOwn=!d.preset&&S.forms.some(x=>x.id===d.id);const sp=ui.sel!=null?d.pos[ui.sel]:null;
+return`<div class="grid"><div>${pitch(own,null,'tpitch')}<p class="mute" style="text-align:center">Punkte mit Maus oder Finger verschieben. Antippen wählt eine Position.</p></div><div>
+<div class="tabs">${[11,7,5].map(n=>`<button class="${n===ui.tsize?'on':''}" data-a="tsize" data-n="${n}">${n} gegen ${n}</button>`).join('')}</div>
+<section class="card"><h3>Formationen für ${ui.tsize} gegen ${ui.tsize}</h3><div class="chips">${formsFor(ui.tsize).map(x=>`<button class="chip ${x.id===d.id?'a':''}" data-a="tload" data-id="${x.id}">${esc(x.name)}${x.preset?'':' (eigene)'}</button>`).join('')}</div></section>
+<section class="card"><h3>${isOwn?'Eigene Formation bearbeiten':'Vorlage anpassen und als eigene speichern'}</h3>
+<label>Name<input data-in="tname" value="${esc(d.name)}"></label>
+${sp?`<div class="row" style="margin-top:10px"><label>Bezeichnung der gewählten Position<input data-in="tlabel" list="labels" maxlength="4" value="${esc(sp.l)}"></label></div><datalist id="labels">${Object.keys(GROUP).map(k=>`<option value="${k}">`).join('')}</datalist>`:''}
+<label style="margin-top:10px">Spielidee und Hinweise<textarea data-in="tnote" placeholder="Pressinghöhe, Aufbau, Laufwege, Standards …">${esc(d.note||'')}</textarea></label>
+<div class="acts" style="margin-top:12px">${isOwn?`<button class="pri" data-a="tsave">Änderungen speichern</button>`:''}<button class="${isOwn?'':'pri'}" data-a="tnew">Als neue Formation speichern</button>${isOwn?`<button class="warn" data-a="tdel">${ui.confirm==='tdel'?'Wirklich löschen?':'Löschen'}</button>`:''}</div>
+<p class="mute" style="margin-top:10px">Positionskürzel wie TW, IV, ZM oder ST helfen beim automatischen Aufstellen, weil sie zur Spielerposition passen.</p></section></div></div>`}
+function vSpiele(){const ms=S.matches.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+return`${matchForm()}<section class="card"><h2>Alle Spiele</h2>${ms.length?`<div class="scroll"><table class="stack"><thead><tr><th>Datum</th><th>Gegner</th><th>Spielform</th><th class="n">Ergebnis</th><th></th></tr></thead><tbody>${ms.map(m=>{const t=m.games.reduce((a,x)=>{const s=score(x);return[a[0]+s[0],a[1]+s[1]]},[0,0]);return`<tr><td>${esc(fmtDate(m.date))}</td><td>${esc(m.opp)} <span class="mute">${esc(m.place)}</span></td><td>${FMT[m.fmt].label}</td><td class="n"><b>${t.join(' : ')}</b></td><td><div class="acts"><button class="sm pri" data-a="open" data-id="${m.id}">Öffnen</button><button class="sm" data-a="report" data-id="${m.id}">Bericht kopieren</button><button class="sm warn" data-a="mdel" data-id="${m.id}">${ui.confirm===m.id?'Wirklich?':'Löschen'}</button></div></td></tr>`}).join('')}</tbody></table></div>`:'<p class="mute">Noch keine Spiele angelegt.</p>'}</section>
+<section class="card"><h2>Sicherung</h2><p class="mute">Deine Daten werden automatisch gespeichert (Status oben rechts). Mit einer Sicherungsdatei kannst du sie zusätzlich aufbewahren oder auf ein anderes Konto übertragen.</p><div class="acts"><button data-a="bkdl">Sicherung herunterladen</button><button data-a="bkcopy">Sicherung kopieren</button></div><label style="margin-top:10px">Sicherung laden (ersetzt alle aktuellen Daten)<input type="file" id="bkfile" accept=".json,application/json"></label>${impBox()}</section>`}
+function impBox(){return ui.imp?`<label style="margin-top:10px">Zum Kopieren markieren<textarea readonly>${esc(ui.imp)}</textarea></label>`:''}
+const V={spiel:vSpiel,kader:vKader,taktik:vTaktik,spiele:vSpiele};
+function render(){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.view));main.innerHTML=V[ui.view]();if(ui.view==='taktik')bindDrag()}
+/* ---------- Aktionen ---------- */
+function gen(g){const f=form(g.form);let pool=g.squad.map(pl).filter(Boolean).sort(byNr);const res=Array(f.pos.length).fill(null);const take=(i,p)=>{res[i]=p.id;pool=pool.filter(x=>x!==p)};
+f.pos.forEach((s,i)=>{const p=pool.find(p=>p.pos&&p.pos===GROUP[s.l]);if(p)take(i,p)});
+f.pos.forEach((s,i)=>{if(res[i])return;const p=s.l==='TW'?pool[0]:(pool.find(p=>p.pos!=='TW')||pool[0]);if(p)take(i,p)});g.start=res}
+function split(m){const order=['TW','ABW','MF','ANG',''];const ids=[...new Set(m.games.flatMap(x=>x.squad))].map(pl).filter(Boolean).sort((a,b)=>order.indexOf(a.pos||'')-order.indexOf(b.pos||'')||byNr(a,b));m.games.forEach(x=>{x.squad=[];x.start=x.start.map(()=>null)});ids.forEach((p,i)=>m.games[i%2].squad.push(p.id))}
+const num=id=>{const v=$('#'+id)?.value;return v===''||v==null?null:+v};
+function addEv(e){const m=curM(),g=m.games[ui.gi];let min=num('fmin');if(min==null||isNaN(min))min=nowMin(m);e.min=Math.max(0,Math.round(min));e.id=uid();e.ts=Date.now();g.ev.push(e);ui.panel=null;save();render()}
+function parseCSV(t){const out=[];for(const raw of t.split(/\r?\n/)){const l=raw.trim();if(!l)continue;const d=l.includes(';')?';':l.includes('\t')?'\t':',';let nr=null,pos='',txt=[];for(let x of l.split(d)){x=x.trim().replace(/^"|"$/g,'').trim();if(!x)continue;const u=x.toUpperCase();if(nr===null&&/^\d{1,3}$/.test(x))nr=+x;else if(!pos&&POSMAP[u])pos=POSMAP[u];else txt.push(x)}if(!txt.length)continue;if(nr===null&&/^(nr|nummer|name|spieler|rückennummer|vorname|nachname)/i.test(txt[0]))continue;out.push({nr,name:txt.join(' '),pos})}return out}
+function doImport(t){const rows=parseCSV(t);let add=0,upd=0;for(const r of rows){const ex=S.players.find(p=>p.name.toLowerCase()===r.name.toLowerCase());if(ex){if(r.nr!=null)ex.nr=r.nr;if(r.pos)ex.pos=r.pos;upd++}else{S.players.push({id:uid(),...r});add++}}save();render();toast(rows.length?`${add} neu, ${upd} aktualisiert`:'Keine Spieler erkannt')}
+const csv=()=>'Nummer;Name;Position\n'+S.players.slice().sort(byNr).map(p=>[nrOf(p),p.name,p.pos||''].join(';')).join('\n');
+function report(m){const L=[`${fmtDate(m.date)} · ${m.place} gegen ${m.opp} · ${FMT[m.fmt].label}`];m.games.forEach((g,i)=>{const f=form(g.form);if(m.games.length>1)L.push('',`Team ${'AB'[i]}`);L.push(`Ergebnis: ${score(g).join(':')}`,`Aufstellung (${f?f.name:''}): `+g.start.map((id,j)=>id?`${f.pos[j].l} ${pname(id)}`:'').filter(Boolean).join(', '));const b=bench({...g,ev:[]});if(b.length)L.push('Ersatz: '+b.map(p=>pname(p.id)).join(', '));for(const e of evs(g))L.push(e.t==='goal'?`${e.min}' Tor ${pname(e.sc)}${e.as?' (Vorlage '+pname(e.as)+')':''}`:e.t==='opp'?`${e.min}' Gegentor${e.note?' ('+e.note+')':''}`:`${e.min}' Wechsel: rein ${pname(e.in)}, raus ${pname(e.out)}`);const of=form(g.opp.form);L.push(`Gegner-Formation: ${of?of.name:'–'}`);if(g.opp.notes)L.push('Besonderheiten: '+g.opp.notes)});return L.join('\n')}
+const A={
+view:b=>{ui.view=b.dataset.v;ui.confirm=null;ui.imp='';render()},
+game:b=>{ui.gi=+b.dataset.i;ui.panel=null;render()},
+panel:b=>{ui.panel=b.dataset.p||null;render()},
+clock:()=>{const m=curM(),c=m.clock;if(c.run){c.base+=Date.now()-c.since;c.run=false}else{c.since=Date.now();c.run=true}save();render()},
+setmin:()=>{const m=curM(),v=num('setmin');if(v==null||isNaN(v))return toast('Bitte eine Minute eingeben');m.clock.base=v*60000;m.clock.since=Date.now();save();render()},
+clockreset:()=>{if(ui.confirm!=='clock'){ui.confirm='clock';return render()}const m=curM();m.clock={run:false,base:0,since:0};ui.confirm=null;save();render()},
+addsub:()=>{const o=$('#fout').value,i=$('#fin').value;if(!o||!i)return toast('Bitte beide Spieler wählen');addEv({t:'sub',out:o,in:i})},
+addgoal:()=>{const s=$('#fsc').value,a=$('#fas').value;if(!s)return toast('Bitte den Torschützen wählen');if(a&&a===s)return toast('Torschütze und Vorlage sind gleich');addEv({t:'goal',sc:s,as:a||null})},
+addopp:()=>addEv({t:'opp',note:$('#fnote').value.trim()}),
+delev:b=>{const id=b.dataset.id;if(ui.confirm!==id){ui.confirm=id;return render()}const g=curM().games[ui.gi];g.ev=g.ev.filter(e=>e.id!==id);ui.confirm=null;save();render()},
+gen:()=>{const m=curM(),g=m.games[ui.gi];if(!g.squad.length)return toast('Zuerst den Kader für dieses Spiel wählen');gen(g);save();render();toast('Aufstellung erstellt, Positionen bleiben änderbar')},
+squad:b=>{const m=curM(),id=b.dataset.id;const drop=x=>{x.squad=x.squad.filter(y=>y!==id);x.start=x.start.map(y=>y===id?null:y)};if(m.games.length>1){const i=m.games.findIndex(x=>x.squad.includes(id));if(i>=0)drop(m.games[i]);if(i<1)m.games[i+1].squad.push(id)}else{const g=m.games[0];if(g.squad.includes(id))drop(g);else g.squad.push(id)}save();render()},
+sqall:()=>{const m=curM();const inAny=new Set(m.games.flatMap(x=>x.squad));for(const p of S.players)if(!inAny.has(p.id))m.games[ui.gi].squad.push(p.id);save();render()},
+sqnone:()=>{const m=curM();m.games.forEach(x=>{x.squad=[];x.start=x.start.map(()=>null)});save();render()},
+split:()=>{const m=curM();split(m);m.games.forEach(gen);save();render();toast('Kader aufgeteilt und beide Teams aufgestellt')},
+oshow:()=>{const g=curM().games[ui.gi];g.opp.show=!g.opp.show;save();render()},
+report:b=>copy(report(S.matches.find(m=>m.id===b.dataset.id)),'Spielbericht kopiert'),
+open:b=>{S.cur=b.dataset.id;ui.view='spiel';ui.gi=0;ui.panel=null;save();render()},
+mdel:b=>{const id=b.dataset.id;if(ui.confirm!==id){ui.confirm=id;return render()}S.matches=S.matches.filter(m=>m.id!==id);if(S.cur===id)S.cur=null;ui.confirm=null;save();render()},
+pedit:b=>{ui.edit=b.dataset.id||null;render()},
+psave:b=>{const p=pl(b.dataset.id),n=$('#ename').value.trim();if(!n)return toast('Name fehlt');p.name=n;const v=num('enr');p.nr=v==null||isNaN(v)?null:v;p.pos=$('#epos').value;ui.edit=null;save();render()},
+pdel:b=>{const id=b.dataset.id;if(ui.confirm!==id){ui.confirm=id;return render()}S.players=S.players.filter(p=>p.id!==id);for(const m of S.matches)for(const g of m.games){g.squad=g.squad.filter(x=>x!==id)}ui.confirm=null;save();render();toast('Spieler entfernt. In alten Spielen steht er als „unbekannt“.')},
+import:async()=>{const f=$('#csvfile').files[0];let t=$('#csvtext').value;if(f){const buf=await f.arrayBuffer();let x;try{x=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(_){x=new TextDecoder('windows-1252').decode(buf)}t=x.replace(/^\uFEFF/,'')+'\n'+t}if(!t.trim())return toast('Bitte Datei wählen oder Liste einfügen');doImport(t)},
+csvout:()=>copy(csv(),'Liste kopiert'),csvdl:()=>download('kader.csv',csv(),'Liste kopiert'),
+bkcopy:()=>copy(JSON.stringify(S),'Sicherung kopiert'),bkdl:()=>download('trainerbank-sicherung-'+today()+'.json',JSON.stringify(S,null,1),'Sicherung kopiert'),
+tsize:b=>{ui.tsize=+b.dataset.n;ui.draft=null;ui.confirm=null;render()},
+tload:b=>{ui.draft=JSON.parse(JSON.stringify(form(b.dataset.id)));ui.sel=null;ui.confirm=null;render()},
+tnew:()=>{const d=JSON.parse(JSON.stringify(ui.draft));d.id='f'+uid();delete d.preset;if(formsFor(d.size).some(x=>x.name===d.name))d.name+=' (eigene)';S.forms.push(d);ui.draft=JSON.parse(JSON.stringify(d));save();render();toast('Formation gespeichert')},
+tsave:()=>{const i=S.forms.findIndex(x=>x.id===ui.draft.id);if(i>=0)S.forms[i]=JSON.parse(JSON.stringify(ui.draft));save();render();toast('Gespeichert')},
+tdel:()=>{if(ui.confirm!=='tdel'){ui.confirm='tdel';return render()}const id=ui.draft.id,fb=formsFor(ui.draft.size)[0].id;S.forms=S.forms.filter(x=>x.id!==id);for(const m of S.matches)for(const g of m.games){if(g.form===id)g.form=fb;if(g.opp.form===id)g.opp.form=fb}ui.draft=null;ui.confirm=null;save();render()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;e.preventDefault();if(ui.confirm&&!['delev','pdel','mdel','clockreset','tdel'].includes(b.dataset.a))ui.confirm=null;A[b.dataset.a]?.(b,e)});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,fd=new FormData(f);if(f.dataset.f==='newmatch'){const n=FMT[fd.get('fmt')];const m={id:uid(),date:fd.get('date'),opp:fd.get('opp').trim(),place:fd.get('place'),fmt:fd.get('fmt'),clock:{run:false,base:0,since:0},games:Array.from({length:n.games},()=>newGame(n.n))};S.matches.push(m);S.cur=m.id;ui.view='spiel';ui.gi=0;save();render()}
+if(f.dataset.f==='addp'){const name=fd.get('name').trim();if(!name)return;const nr=fd.get('nr');S.players.push({id:uid(),nr:nr===''?null:+nr,name,pos:fd.get('pos')});save();render();setTimeout(()=>main.querySelector('[name=nr]')?.focus(),0)}});
+document.addEventListener('change',async e=>{const t=e.target,c=t.dataset.c;const m=curM(),g=m&&m.games[ui.gi];
+if(c==='slot'){g.start[+t.dataset.i]=t.value||null;save();render()}
+if(c==='gform'){const old=form(g.form),nf=form(t.value);const keep=[];old.pos.forEach((p,i)=>{if(g.start[i])keep.push({id:g.start[i],gr:GROUP[p.l]})});const res=nf.pos.map(()=>null);nf.pos.forEach((p,i)=>{const k=keep.findIndex(x=>x.gr===GROUP[p.l]);if(k>=0){res[i]=keep[k].id;keep.splice(k,1)}});nf.pos.forEach((p,i)=>{if(!res[i]&&keep.length)res[i]=keep.shift().id});g.form=t.value;g.start=res;save();render()}
+if(c==='oform'){g.opp.form=t.value;save();render()}
+if(c==='mplace'){m.place=t.value;save();render()}
+if(t.id==='bkfile'&&t.files[0]){try{const o=JSON.parse(await t.files[0].text());if(!Array.isArray(o.players)||!Array.isArray(o.matches))throw 0;S=Object.assign({v:1,players:[],forms:[],matches:[],cur:null},o);save();render();toast('Sicherung geladen')}catch(x){toast('Das ist keine gültige Sicherungsdatei')}}});
+document.addEventListener('toggle',e=>{if(e.target.id==='sqd')ui.sqOpen=e.target.open},true);let it=null;document.addEventListener('input',e=>{const t=e.target,k=t.dataset.in;if(!k)return;const m=curM(),g=m&&m.games[ui.gi];
+if(k==='onotes')g.opp.notes=t.value;if(k==='mopp')m.opp=t.value;if(k==='mdate')m.date=t.value;if(k==='tname')ui.draft.name=t.value;if(k==='tnote')ui.draft.note=t.value;
+if(k==='tlabel'&&ui.sel!=null){ui.draft.pos[ui.sel].l=t.value.toUpperCase();const el=$('#tpitch [data-p="'+ui.sel+'"] text');if(el)el.textContent=ui.draft.pos[ui.sel].l}
+if(['onotes','mopp','mdate'].includes(k)){clearTimeout(it);it=setTimeout(save,500)}});
+function bindDrag(){const svg=$('#tpitch');if(!svg)return;let i=null,moved=false;
+svg.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-p]');if(!g)return;i=+g.dataset.p;moved=false;svg.setPointerCapture(e.pointerId);svg.classList.add('drag')});
+svg.addEventListener('pointermove',e=>{if(i==null)return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());const P=ui.draft.pos[i];P.x=Math.round(Math.max(0,Math.min(100,(p.x-6)/.56)));P.y=Math.round(Math.max(0,Math.min(100,(101-p.y)/.62)));moved=true;svg.querySelector('[data-p="'+i+'"]').setAttribute('transform',`translate(${PX(P.x).toFixed(2)} ${OY(P.y).toFixed(2)})`)});
+const up=()=>{if(i==null)return;ui.sel=i;i=null;svg.classList.remove('drag');render()};svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up)}
+setInterval(()=>{const el=$('#clock'),m=curM();if(el&&m)el.textContent=clockTxt(elapsed(m))},1000);
+render();
+}
+</script><script>
+if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+(()=>{let ev=null;const b=document.getElementById('inst');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false});
+b.addEventListener('click',async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;b.hidden=true});
+addEventListener('appinstalled',()=>{b.hidden=true})})();
+</script>
+</body></html>
