@@ -1,5 +1,5 @@
 // Trainerbank Service Worker: macht die App offline nutzbar.
-const VERSION = 'trainerbank-v1';
+const VERSION = 'trainerbank-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon.png'];
