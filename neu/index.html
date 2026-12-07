@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trainerbank</title>
+<meta name="description" content="Kader, Aufstellung, Live-Spielerfassung, Taktik und Spielbericht für Fußballtrainer. Funktioniert offline.">
+<meta name="theme-color" content="#14532d">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trainerbank">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+<link rel="modulepreload" href="js/model.js">
+</head>
+<body>
+<header class="topbar">
+  <a href="#/spiele" class="brand"><img src="icons/favicon.png" alt="" width="28" height="28"><span>Trainerbank</span></a>
+  <span class="grow"></span>
+  <button id="install" class="btn sm" hidden>Installieren</button>
+  <span id="savestate" data-s="idb" title="Auf diesem Gerät gespeichert" aria-hidden="true"></span>
+  <a href="#/mehr" class="icon-btn" aria-label="Einstellungen"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></a>
+</header>
+<main id="main" tabindex="-1"><noscript>Bitte JavaScript aktivieren.</noscript></main>
+<nav id="nav" aria-label="Hauptnavigation">
+  <a href="#/spiel" data-v="spiel" hidden><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Spiel</span></a>
+  <a href="#/spiele" data-v="spiele"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Spiele</span></a>
+  <a href="#/kader" data-v="kader"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M17 14c2.7 0 4.5 1.9 4.5 5"/></svg><span>Kader</span></a>
+  <a href="#/taktik" data-v="taktik"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3"/></svg><span>Taktik</span></a>
+  <a href="#/statistik" data-v="statistik"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Statistik</span></a>
+</nav>
+<dialog id="sheet" aria-label="Dialog"></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<div id="print" aria-hidden="true"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
